@@ -1,5 +1,7 @@
 # Edgeprint
 
+**English** | [日本語](README.ja.md)
+
 A Lightroom Classic plug-in that writes lens and film data into photos taken with
 manual lenses and film cameras — the information that never made it into the EXIF.
 
@@ -12,8 +14,6 @@ manual lenses and film cameras — the information that never made it into the E
 - **Write Same as Last Time** menu item, so a whole roll is one shortcut away.
 - Imports LensTagger presets and cleans up spelling variants (`Portra400` / `Portra 400`).
 - English and Japanese UI (follows Lightroom, or pick one in Plug-in Manager).
-
-日本語の説明は[下](#日本語)にあります。
 
 <p>
   <img src="docs/images/dialog.png" width="480" alt="Edgeprint dialog: lens, this shot, film">
@@ -132,42 +132,3 @@ Edgeprint is an independent implementation. It contains no code from LensTagger.
 
 MIT
 
----
-
-## 日本語
-
-オールドレンズやフィルムカメラで撮った写真に、EXIF に入らなかったレンズとフィルムの情報を書き込む
-Lightroom Classic 用のプラグインです。
-
-- レンズを選んでボタンを 1 回押すだけ。コマンドを組み立てて実行する 2 段階の操作はありません
-- レンズ・カメラ・フィルム・スキャナーは別々のプリセットで、書き込むときに組み合わせます
-- F 値とシャッター速度は毎回入力し、プリセットには保存しません
-- 書き込む前に Lightroom のメタデータをファイルに保存し、書き込んだあとに読み直すので、手動で「メタデータ → メタデータをファイルから読み込む」を実行しなくて済みます
-- 「Edgeprint: 前回と同じ内容で書き込む」メニューがあり、ショートカットキーを割り当てられます
-- LensTagger のプリセットを取り込めます（`Portra400` と `Portra 400` のような表記ゆれはまとめます）
-
-### 必要なもの
-
-- Lightroom Classic 10 以降（16.0.1 / macOS で確認）
-- [ExifTool](https://exiftool.org/) 12.60 以降（macOS なら `brew install exiftool`）
-
-### インストール
-
-```sh
-git clone https://github.com/znznzna/edgeprint.git
-```
-
-Lightroom Classic の「ファイル → プラグインマネージャー → 追加」で `edgeprint/edgeprint.lrplugin` を選びます。
-更新するときは `git pull` してから、プラグインマネージャーで「プラグインを再読み込み」を押します。更新でファイルが増えて「Could not load toolkit script」と出たときは、Lightroom Classic を再起動してください（再読み込みでは新しいファイルを拾いません）。プリセットはプラグインのフォルダの外にあるので、更新しても消えません。
-
-### 使い方
-
-1. ライブラリで写真を選ぶ
-2. 「ライブラリ → プラグインエクストラ → Edgeprint…」を開く
-3. レンズを選ぶ（なければ「新規…」）。必要なら F 値とシャッター速度を入力する
-4. フィルム写真なら「フィルム → 設定…」でカメラ・フィルム・スキャナーを選ぶ（EI と現像はロールごとの値）
-5. 「N 枚に書き込む」を押す
-
-プリセットは「ライブラリ → プラグインエクストラ → Edgeprint: プリセットを管理…」（Edgeprint のダイアログとプラグインマネージャーからも開けます）で、種類ごとのタブに、メーカー順の表で一覧できます。セルをその場で直す・「削除」にチェック・一番下の空の行に入力して追加、をまとめてやって「保存」します。
-
-レンズ・カメラ・フィルム・スキャナーのプルダウンは、メーカーが全部同じでなければ、メーカーごとの見出し（メーカーが空のものは「メーカーなし」）で区切られます。
