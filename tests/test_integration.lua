@@ -103,6 +103,50 @@ function t.writesLensAndFilmToAFileWithAnAwkwardPath()
   os.execute("rm -rf " .. q(dir))
 end
 
+-- A made-up sidecar shaped like Lightroom's: the old lens sits in exifEX and aux.
+local SIDECAR = [[<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:exif="http://ns.adobe.com/exif/1.0/"
+    xmlns:exifEX="http://cipa.jp/exif/1.0/"
+    xmlns:aux="http://ns.adobe.com/exif/1.0/aux/"
+    xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+   exif:FocalLength="51/1"
+   exifEX:LensModel="Old Zoom 24-70mm"
+   aux:Lens="Old Zoom 24-70mm"
+   aux:LensInfo="24/1 70/1 28/10 28/10"
+   aux:LensSerialNumber="OLD-1"
+   crs:Exposure2012="+0.50"/>
+ </rdf:RDF>
+</x:xmpmeta>
+]]
+
+function t.writesTheLensIntoARawSidecar()
+  local dir = tmpdir()
+  local xmp = dir .. "/frame 01.xmp"
+  writeFile(xmp, SIDECAR)
+  local args = ExifArgs.build({
+    lens = { model = "Simera 35mm f1.4", focalLength = "35", maxAperture = "1.4", serial = "S-2" },
+    film = { name = "Kodak Portra 400", iso = "400" },
+  })
+  local result, raw = run(ExifArgs.sidecarArgs(args), { xmp }, false, dir)
+  T.eq(result.updated, 1, raw)
+  T.eq(#result.errors, 0, raw)
+  T.ok(result.ok[xmp], "sidecar listed as written")
+
+  local m = Json.decode(sh(q(exe) .. " -j -n -a -G1 -XMP:all " .. q(xmp)))[1]
+  T.eq(m["XMP-exifEX:LensModel"], "Simera 35mm f1.4")
+  T.eq(m["XMP-aux:Lens"], "Simera 35mm f1.4")
+  T.eq(m["XMP-aux:LensInfo"], "35 35 1.4 1.4")
+  T.eq(m["XMP-exifEX:LensInfo"], "35 35 1.4 1.4")
+  T.eq(m["XMP-aux:LensSerialNumber"], "S-2")
+  T.eq(m["XMP-exif:FocalLength"], 35)
+  T.eq(m["XMP-exif:ISO"], 400)
+  T.eq(m["XMP-exif:UserComment"], "Film: Kodak Portra 400")
+  T.eq(m["XMP-crs:Exposure2012"], "+0.50", "develop settings stay")
+  os.execute("rm -rf " .. q(dir))
+end
+
 function t.lensOnlyLeavesOtherTagsAlone()
   local dir = tmpdir()
   local photo = dir .. "/a.jpg"

@@ -106,8 +106,8 @@ Photos already written by LensTagger are not changed.
 
 ## Limits
 
-- DNG, JPEG and TIFF are the target formats. Proprietary RAW files with `.xmp` sidecars are written,
-  but Lightroom may keep showing the sidecar's values.
+- Proprietary RAW (ARW, CR3, NEF, …): the RAW is written, and then its `.xmp` sidecar when there is one. Checked with Sony ARW.
+  Lightroom's own `exif:LensMake` in the sidecar is refreshed by Lightroom on its next metadata save.
 - Zoom lenses: the focal length is part of the lens preset.
 - Windows: paths, quoting and `exiftool.exe` are handled, but it has not been tested. Reports welcome.
 - Re-reading files relies on `saveMetadata` / `readMetadata`, which Lightroom does not document.

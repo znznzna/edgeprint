@@ -19,6 +19,33 @@ function t.lensOnly()
   })
 end
 
+function t.sidecarArgsUseXmpTags()
+  local args = ExifArgs.build({
+    lens = simera, shot = { fNumber = "2", exposureTime = "1/125" },
+    body = { make = "Leica", model = "M6" }, film = { name = "Kodak Portra 400", iso = "400" },
+  })
+  T.eq(ExifArgs.sidecarArgs(args), {
+    "-XMP:LensModel=Simera 35mm f1.4",
+    "-XMP-aux:Lens=Simera 35mm f1.4",
+    "-XMP:LensMake=",
+    "-XMP:FocalLength=35",
+    "-XMP:FocalLengthIn35mmFormat=35",
+    "-XMP:MaxApertureValue=1.4",
+    "-XMP:LensInfo=35 35 1.4 1.4",
+    "-XMP:FNumber=2",
+    "-XMP:ApertureValue=2",
+    "-XMP:ExposureTime=1/125",
+    "-XMP:Make=Leica",
+    "-XMP:Model=M6",
+    "-XMP:ISO=400",
+    "-XMP:UserComment=Film: Kodak Portra 400",
+  })
+end
+
+function t.sidecarArgsKeepValuesWithEquals()
+  T.eq(ExifArgs.sidecarArgs({ "-UserComment=Film: a=b" }), { "-XMP:UserComment=Film: a=b" })
+end
+
 function t.emptyFieldsAreNotWritten()
   local args = ExifArgs.build({ lens = { model = "Built in lens" } })
   T.eq(args, { "-LensModel=Built in lens", "-XMP-aux:Lens=Built in lens", "-LensMake=" })

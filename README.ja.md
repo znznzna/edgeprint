@@ -114,7 +114,7 @@ LensTagger で書き込み済みの写真は変更しません。
 
 ## 制限
 
-- 対象は DNG・JPEG・TIFF です。`.xmp` サイドカーのある各社の RAW にも書き込みますが、Lightroom はサイドカーの値を表示し続けることがあります
+- 各社の RAW（ARW・CR3・NEF など）は、RAW 本体に書き込み、それが成功して `.xmp` サイドカーがあれば、サイドカーにも書き込みます。動作を確認したのは Sony の ARW です。サイドカーの中で Lightroom が独自に書く `exif:LensMake` は、Lightroom が次にメタデータを保存したときに更新されます
 - ズームレンズ: 焦点距離はレンズのプリセットに含まれます
 - Windows: パス・引用符・`exiftool.exe` には対応していますが、動作は未確認です。報告を歓迎します
 - ファイルの読み直しには、Lightroom の公式ドキュメントにない `saveMetadata` / `readMetadata` を使っています。

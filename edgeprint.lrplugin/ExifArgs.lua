@@ -168,6 +168,23 @@ function ExifArgs.build(request)
   return args, errors
 end
 
+--- The same write for a raw file's .xmp sidecar: every tag goes to its XMP equivalent.
+--- "XMP:<tag>" updates the tag in every XMP namespace that already holds it (exifEX and aux both
+--- have LensInfo / LensSerialNumber) and creates it in the standard one otherwise. Lightroom does not
+--- rewrite exifEX:LensModel on its own saves, so without this the sidecar keeps the old lens.
+--- (Lightroom also writes a non-standard exif:LensMake, which exiftool cannot write; Lightroom
+--- refreshes it from the catalog on its next save.)
+function ExifArgs.sidecarArgs(tagArgs)
+  local out = {}
+  for _, a in ipairs(tagArgs) do
+    local tag, rest = a:match("^%-([^=]+)(=.*)$")
+    if not tag then error("not a tag argument: " .. a) end
+    if not tag:match("^XMP") then tag = "XMP:" .. tag end
+    out[#out + 1] = "-" .. tag .. rest
+  end
+  return out
+end
+
 --- Options that go before the tag arguments in every run.
 --- keepBackup = true leaves exiftool's "<file>_original" copies.
 function ExifArgs.commonOptions(keepBackup)

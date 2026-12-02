@@ -3,7 +3,7 @@ Writes a request into the selected photos' files and makes Lightroom pick it up.
 
 Sequence (see docs/plans/design.md):
   1. photo:saveMetadata()  -- flush catalog edits to the file, then wait for the file to settle
-  2. exiftool -@ argfile   -- one run for all files
+  2. exiftool -@ argfile   -- one run for all files, one more for raw sidecars (.xmp)
   3. photo:readMetadata()  -- Lightroom re-reads the file
   4. check that the lens shows up, add film keywords
 
@@ -36,13 +36,19 @@ local function mtime(path)
   return attrs and attrs.fileModificationDate
 end
 
--- Raw files keep Lightroom's metadata in a .xmp sidecar; that is the file saveMetadata touches.
-local function watchedFile(path, format)
-  if format == "RAW" then
-    local sidecar = LrPathUtils.replaceExtension(path, "xmp")
-    if LrFileUtils.exists(sidecar) == "file" then return sidecar end
-  end
-  return path
+-- Raw files keep Lightroom's metadata in a .xmp sidecar next to them.
+local function sidecarPath(path, format)
+  if format == "RAW" then return LrPathUtils.replaceExtension(path, "xmp") end
+  return nil
+end
+
+-- Files that saveMetadata may rewrite. Lightroom creates a raw file's sidecar on the first
+-- save, so it is watched even when missing. The raw itself is watched too.
+local function watchedFiles(path, format)
+  local files = { path }
+  local sidecar = sidecarPath(path, format)
+  if sidecar then table.insert(files, 1, sidecar) end
+  return files
 end
 
 local function hasMethod(photo, name)
@@ -75,29 +81,32 @@ end
 local function saveAndSettle(targets, progress)
   local watch = {}
   for i, t in ipairs(targets) do
-    local file = watchedFile(t.path, t.format)
-    watch[i] = { target = t, file = file, before = mtime(file) }
+    local files = {}
+    for j, f in ipairs(watchedFiles(t.path, t.format)) do files[j] = { path = f, before = mtime(f) } end
+    watch[i] = { target = t, files = files }
   end
   for i, w in ipairs(watch) do
     w.called = pcall(function() w.target.photo:saveMetadata() end)
     progress:setPortionComplete(i, #targets * 3)
   end
 
+  -- Saved = at least one watched file changed (or appeared), then none changed for SAVE_SETTLE.
   local start = LrDate.currentTime()
   while true do
     local now = LrDate.currentTime()
     local pending = false
     for _, w in ipairs(watch) do
       if w.called and not w.settled and not w.gone then
-        local m = mtime(w.file)
-        if m == nil then
+        if mtime(w.target.path) == nil then
           w.gone = true            -- drive unplugged or file moved: skip it
-        elseif m ~= w.before then
-          if m ~= w.last then
-            w.last, w.changedAt = m, now
-          elseif now - w.changedAt >= SAVE_SETTLE then
-            w.settled = true
+        else
+          for _, f in ipairs(w.files) do
+            local m = mtime(f.path)
+            if m ~= f.before and m ~= f.last then
+              f.last, w.changedAt = m, now
+            end
           end
+          if w.changedAt and now - w.changedAt >= SAVE_SETTLE then w.settled = true end
         end
         if not w.settled and not w.gone then pending = true end
       end
@@ -243,21 +252,40 @@ function Writer.write(context, photos, request)
   local paths = {}
   for i, t in ipairs(targets) do paths[i] = t.path end
   local result = Writer.runExiftool(exe, args, paths, prefs.keepBackup)
-  report.written, report.unchanged = result.updated, result.unchanged
-  for _, e in ipairs(result.errors) do report.errors[#report.errors + 1] = e end
-  for _, w in ipairs(result.warnings) do report.warnings[#report.warnings + 1] = w end
+
+  -- Raw files written above: their .xmp sidecar gets the same values as XMP tags, or it keeps the old lens.
+  local sidecars = {}
+  for _, t in ipairs(targets) do
+    local sidecar = sidecarPath(t.path, t.format)
+    if sidecar and result.ok[Exiftool.pathKey(t.path)] and LrFileUtils.exists(sidecar) == "file" then
+      t.sidecar = sidecar
+      sidecars[#sidecars + 1] = sidecar
+    end
+  end
+  local sideResult = { updated = 0, unchanged = 0, errors = {}, warnings = {}, ok = {} }
+  if #sidecars > 0 then
+    sideResult = Writer.runExiftool(exe, ExifArgs.sidecarArgs(args), sidecars, prefs.keepBackup)
+  end
+  for _, r in ipairs({ result, sideResult }) do
+    for _, e in ipairs(r.errors) do report.errors[#report.errors + 1] = e end
+    for _, w in ipairs(r.warnings) do report.warnings[#report.warnings + 1] = w end
+  end
   progress:setPortionComplete(2, 3)
 
-  -- Files exiftool wrote or found already up to date.
+  -- Files exiftool wrote or found already up to date (and their sidecar, when there is one).
   local done, donePaths = {}, {}
   for _, t in ipairs(targets) do
-    if result.ok[Exiftool.pathKey(t.path)] then
+    if result.ok[Exiftool.pathKey(t.path)] and (not t.sidecar or sideResult.ok[Exiftool.pathKey(t.sidecar)]) then
       done[#done + 1] = t
       donePaths[t.path] = true
     end
   end
+  -- A raw whose file was already up to date but whose sidecar was not still counts as written.
+  -- (Approximate for mixed batches: the larger of the two runs' counts, never more than the done files.)
+  report.written = math.min(math.max(result.updated, sideResult.updated), #done)
+  report.unchanged = math.max(#done - report.written, 0)
 
-  if roundTrip and result.updated > 0 then
+  if roundTrip and result.updated + sideResult.updated > 0 then
     progress:setCaption(I18n.t("progress.read"))
     for _, t in ipairs(done) do pcall(function() t.photo:readMetadata() end) end
     if request.lens then

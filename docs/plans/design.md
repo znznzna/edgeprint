@@ -77,12 +77,16 @@ exiftool 12.60 or later is required (`-efile10`); Edgeprint checks `exiftool -ve
 Lightroom must not overwrite what exiftool writes, and must not lose unsaved catalog edits.
 
 1. `photo:saveMetadata()` for every target (undocumented API; flushes catalog edits to the file;
-   for RAW with a sidecar, the `.xmp` is watched). LrC 15+ can return before the file is written,
-   so wait until each file's mtime changes and then stays still for a second (30 s per batch).
+   for RAW, the `.xmp` and the RAW are watched, the `.xmp` even before it exists: the first save creates it;
+   a change to either counts). LrC 15+ can return before the file is written,
+   so wait until each photo's file (for RAW: the RAW or its `.xmp`) changes and then stays still for a second (30 s per batch).
    **Only files seen saved go on**; the rest are skipped and reported. Writing them anyway would let a
    late Lightroom save overwrite exiftool, or `readMetadata` pull stale values (ratings, keywords) back.
    This assumes an explicit save always rewrites the file, even with nothing new to save.
 2. Run exiftool **once** with an argfile (`-@`). Values never pass through the shell.
+   Proprietary RAW written in that run also has its `.xmp` sidecar (when there is one) written in a second run,
+   with every tag as `XMP:<tag>` (updates the tag in every XMP namespace that holds it; `XMP-aux:Lens` keeps its namespace). Lightroom does not rewrite `exifEX:LensModel` on its
+   own saves, so the sidecar would otherwise keep the old lens. A RAW counts as done only when both were written or already up to date.
    `-efile10` makes exiftool list the files it updated or found unchanged; only those count as done.
 3. `photo:readMetadata()` for the done files (when at least one was updated).
 4. Read back `lens` via `getFormattedMetadata` and report photos that did not update.
@@ -111,5 +115,4 @@ Existing photos are not rewritten.
 ## Not in v0.1
 
 - Zoom lenses (focal length per write).
-- Proprietary RAW + `.xmp` sidecar (Lightroom reads the sidecar; Edgeprint writes the RAW). DNG / JPEG / TIFF are the target.
 - Windows is coded for (paths, quoting, exiftool.exe) but untested.
