@@ -29,13 +29,16 @@ Lightroom Classic 用のプラグインです。
 
 ## インストール
 
+[最新のリリース](https://github.com/znznzna/edgeprint/releases/latest)から `edgeprint.lrplugin.zip` をダウンロードして展開します。
+Lightroom Classic の「ファイル → プラグインマネージャー → 追加」で `edgeprint.lrplugin` フォルダを選びます。
+
+リポジトリを clone して、`edgeprint/edgeprint.lrplugin` を選んでもかまいません。
+
 ```sh
 git clone https://github.com/znznzna/edgeprint.git
 ```
 
-Lightroom Classic の「ファイル → プラグインマネージャー → 追加」で `edgeprint/edgeprint.lrplugin` を選びます。
-
-更新するときは `git pull` してから、プラグインマネージャーで「プラグインを再読み込み」を押します。
+更新するときは、`edgeprint.lrplugin` フォルダを新しい zip のものに置き換えて（clone した場合は `git pull` して）、プラグインマネージャーで「プラグインを再読み込み」を押します。
 更新でファイルが増えて「Could not load toolkit script」と出たときは、Lightroom Classic を再起動してください（再読み込みでは新しいファイルを読み込みません）。
 プリセットはプラグインのフォルダの外にあるので、更新しても消えません。
 

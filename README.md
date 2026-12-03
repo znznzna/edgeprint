@@ -29,13 +29,17 @@ manual lenses and film cameras — the information that never made it into the E
 
 ## Install
 
+Download `edgeprint.lrplugin.zip` from the [latest release](https://github.com/znznzna/edgeprint/releases/latest) and unzip it.
+In Lightroom Classic: **File → Plug-in Manager → Add**, and choose the `edgeprint.lrplugin` folder.
+
+Or clone the repository and choose `edgeprint/edgeprint.lrplugin`:
+
 ```sh
 git clone https://github.com/znznzna/edgeprint.git
 ```
 
-In Lightroom Classic: **File → Plug-in Manager → Add**, and choose `edgeprint/edgeprint.lrplugin`.
-To update later: `git pull`, then **Reload Plug-in** in Plug-in Manager. If an update adds new files and you see
-"Could not load toolkit script", restart Lightroom Classic (reloading does not pick up new files).
+To update later: replace the `edgeprint.lrplugin` folder with the new zip's (or `git pull`), then **Reload Plug-in** in Plug-in Manager.
+If an update adds new files and you see "Could not load toolkit script", restart Lightroom Classic (reloading does not pick up new files).
 Your presets are stored outside the plug-in folder and are not touched by updates.
 
 ## Use
