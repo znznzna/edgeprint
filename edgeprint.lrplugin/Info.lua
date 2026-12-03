@@ -17,5 +17,5 @@ return {
     { title = LOC "$$$/Edgeprint/Menu/Presets=Edgeprint: Manage Presets…", file = "MenuPresets.lua" },
   },
 
-  VERSION = { major = 0, minor = 1, revision = 0 },
+  VERSION = { major = 0, minor = 2, revision = 0 },
 }

@@ -1,6 +1,6 @@
 # Edgeprint design
 
-Status: v0.1 in progress (2026-12-02)
+Status: v0.2 released (2026-12-03)
 
 ## Why
 
@@ -112,7 +112,7 @@ parsed as a Lua table in an empty environment) or a `.ltpreset` JSON file (lense
 
 Existing photos are not rewritten.
 
-## Not in v0.1
+## Not in v0.2
 
 - Zoom lenses (focal length per write).
 - Windows is coded for (paths, quoting, exiftool.exe) but untested.
